@@ -1,0 +1,42 @@
+workflows:
+  ios-adhoc:
+    name: Plot Calculator iOS Ad Hoc
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.47.0
+      xcode: latest
+      ios_signing:
+        certificates:
+          - plot_calculator_distribution
+        provisioning_profiles:
+          - profile: plot_calculator_adhoc
+            environment_variable: PLOT_PROFILE_PATH
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Apply uploaded signing files
+        script: |
+          set -euo pipefail
+          xcode-project use-profiles
+          python3 scripts/verify_ios_signing.py profile "$PLOT_PROFILE_PATH"
+      - name: Analyze and test
+        script: |
+          set -euo pipefail
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Build signed iOS installation package
+        script: |
+          set -euo pipefail
+          flutter build ipa --release --no-pub \
+            --export-options-plist=ios/ExportOptions.plist
+      - name: Verify signed package
+        script: |
+          set -euo pipefail
+          codesign --verify --deep --strict build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          python3 scripts/verify_ios_signing.py ipa build/ios/ipa
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/ipa/*.verification.json
+      - build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+      - /tmp/xcodebuild_logs/*.log
