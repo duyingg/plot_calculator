@@ -8,9 +8,9 @@ workflows:
       xcode: latest
       ios_signing:
         certificates:
-          - plot_calculator_distribution
+          - wuwei-distribution
         provisioning_profiles:
-          - profile: plot_calculator_adhoc
+          - profile: plotCalculator
             environment_variable: PLOT_PROFILE_PATH
     scripts:
       - name: Install Flutter dependencies
